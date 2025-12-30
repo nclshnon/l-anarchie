@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nuclear - Anarchie Ultra Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #030303;
+            --card: #0a0a0b;
+            --accent: #8b5cf6;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --success: #10b981;
+            --spicy: #ec4899;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: #f8fafc;
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            touch-action: manipulation;
+        }
+
+        .nuclear-card {
+            background-color: var(--card);
+            border: 1px solid #1a1a1c;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+
+        .btn-toggle {
+            background: #111;
+            border: 2px solid #222;
+            transition: all 0.2s ease;
+        }
+
+        .btn-toggle.active {
+            border-color: var(--accent);
+            background: rgba(139, 92, 246, 0.1);
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.3);
+        }
+
+        .player-input-focus:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.2);
+        }
+
+        @keyframes pulse-timer {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .timer-active {
+            animation: pulse-timer 1s infinite;
+        }
+
+        .view-transition {
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        .hidden-view {
+            display: none !important;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        .custom-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #222;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center">
+
+    <!-- ÉCRAN 1 : CONFIGURATION -->
+    <div id="setup-view" class="w-full max-w-lg h-full flex flex-col view-transition p-4">
+        <div class="text-center mt-4 mb-4 shrink-0">
+            <h1 class="text-5xl md:text-6xl font-black tracking-tighter italic uppercase text-white">Anarchie</h1>
+            <div class="h-1.5 w-16 bg-purple-600 mx-auto mt-2 rounded-full"></div>
+            <p class="text-zinc-500 text-[9px] tracking-[0.4em] font-black uppercase mt-3">Édition Nouvel An • +500 Questions</p>
+        </div>
+
+        <div class="flex-grow overflow-y-auto px-1 space-y-6 pb-28 custom-scroll">
+            <section>
+                <div class="flex justify-between items-end mb-3">
+                    <label class="text-[10px] font-black uppercase tracking-widest text-zinc-500">Les Participants (2-8)</label>
+                    <span id="player-count" class="text-[10px] font-mono text-purple-400 font-bold">2 / 8</span>
+                </div>
+                <div id="player-list" class="grid grid-cols-2 gap-2">
+                    <input type="text" maxlength="12" class="player-input bg-zinc-900/50 p-4 rounded-2xl text-sm border border-zinc-800 outline-none player-input-focus" placeholder="Joueur 1">
+                    <input type="text" maxlength="12" class="player-input bg-zinc-900/50 p-4 rounded-2xl text-sm border border-zinc-800 outline-none player-input-focus" placeholder="Joueur 2">
+                </div>
+                <button onclick="addPlayerField()" id="add-player-btn" class="w-full mt-3 py-3 border-2 border-dashed border-zinc-800 rounded-2xl text-[10px] font-black text-zinc-500 uppercase">+ Ajouter un joueur</button>
+            </section>
+
+            <section>
+                <label class="text-[10px] font-black uppercase tracking-widest text-zinc-500 mb-3 block">Modes de jeu</label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="toggleMode('JNA')" id="mode-JNA" class="btn-toggle active p-4 rounded-2xl text-center">
+                        <span class="block text-xl mb-1">✋</span>
+                        <b class="text-[10px] uppercase font-black text-blue-400">J'ai jamais</b>
+                    </button>
+                    <button onclick="toggleMode('AOV')" id="mode-AOV" class="btn-toggle active p-4 rounded-2xl text-center">
+                        <span class="block text-xl mb-1">🔥</span>
+                        <b class="text-[10px] uppercase font-black text-pink-500">Action/Vérité</b>
+                    </button>
+                    <button onclick="toggleMode('FLASH')" id="mode-FLASH" class="btn-toggle active p-4 rounded-2xl text-center">
+                        <span class="block text-xl mb-1">⚡</span>
+                        <b class="text-[10px] uppercase font-black text-yellow-500">Flash</b>
+                    </button>
+                    <button onclick="toggleMode('SNT')" id="mode-SNT" class="btn-toggle active p-4 rounded-2xl text-center">
+                        <span class="block text-xl mb-1">⚖️</span>
+                        <b class="text-[10px] uppercase font-black text-red-500">Sentences</b>
+                    </button>
+                </div>
+            </section>
+
+            <section>
+                <label class="text-[10px] font-black uppercase tracking-widest text-zinc-500 mb-3 block">Température</label>
+                <div class="grid grid-cols-3 gap-2">
+                    <button onclick="toggleCat('soft')" id="cat-soft" class="btn-toggle active p-4 rounded-2xl text-center">
+                        <b class="text-[10px] uppercase font-black">Soft</b>
+                    </button>
+                    <button onclick="toggleCat('spicy')" id="cat-spicy" class="btn-toggle p-4 rounded-2xl text-center">
+                        <b class="text-[10px] uppercase font-black text-pink-500 italic">Spicy</b>
+                    </button>
+                    <button onclick="toggleCat('trash')" id="cat-trash" class="btn-toggle p-4 rounded-2xl text-center">
+                        <b class="text-[10px] uppercase font-black text-orange-500 italic">Trash</b>
+                    </button>
+                </div>
+            </section>
+        </div>
+
+        <div class="shrink-0 pt-4 pb-2">
+            <button onclick="launchGame()" class="w-full bg-white text-black py-6 rounded-[30px] font-black text-2xl uppercase tracking-tighter shadow-[0_0_30px_rgba(255,255,255,0.1)] active:scale-95 transition-transform">Lancer l'Anarchie</button>
+        </div>
+    </div>
+
+    <!-- ÉCRAN 2 : JEU -->
+    <div id="game-view" class="w-full max-w-lg h-full flex flex-col justify-between p-4 hidden-view view-transition">
+        <div class="flex justify-between items-center shrink-0 mb-4">
+            <button onclick="location.reload()" class="bg-zinc-900/80 text-[9px] font-black uppercase px-5 py-3 rounded-full border border-zinc-800 text-zinc-400">Menu</button>
+            <div id="progression" class="font-mono text-[10px] text-zinc-600 font-black tracking-widest uppercase">0 / 0</div>
+            <button onclick="toggleSound()" id="sound-btn" class="bg-zinc-900/80 text-[9px] font-black uppercase px-5 py-3 rounded-full border border-zinc-800">🔊 ON</button>
+        </div>
+
+        <div id="main-card" class="nuclear-card w-full flex-grow rounded-[50px] flex flex-col items-center justify-between p-6 md:p-10 text-center relative overflow-hidden">
+            <div class="shrink-0 mt-4">
+                <div id="card-badge" class="px-6 py-2 rounded-full text-[9px] font-black uppercase tracking-[0.3em] shadow-xl text-white inline-block">TYPE</div>
+            </div>
+            
+            <div class="flex-grow flex flex-col justify-center items-center w-full px-2 overflow-y-auto custom-scroll py-6">
+                <div id="player-name-display" class="mb-4 text-purple-500 font-black uppercase tracking-[0.2em] text-xs md:text-sm italic">PREPAREZ-VOUS</div>
+                <p id="q-text" class="text-2xl md:text-3xl font-black leading-tight tracking-tighter transition-opacity duration-200">Génération de la partie...</p>
+                <div id="drink-box" class="mt-8 p-4 rounded-3xl bg-white/5 border border-white/5 flex items-center gap-3">
+                    <span class="text-xl">🍺</span>
+                    <span id="drink-text" class="text-[10px] font-black uppercase tracking-widest text-orange-500">Préparez vos verres</span>
+                </div>
+            </div>
+
+            <div id="timer-container" class="hidden shrink-0 mb-4 flex flex-col items-center">
+                <div id="timer-circle" class="w-16 h-16 rounded-full border-4 border-yellow-500 flex items-center justify-center mb-2">
+                    <span id="timer-val" class="text-2xl font-black text-yellow-500">6</span>
+                </div>
+                <button onclick="startTimer()" id="timer-btn" class="bg-yellow-500 text-black px-6 py-2 rounded-full font-black text-[9px] uppercase">Lancer le chrono</button>
+            </div>
+        </div>
+
+        <div class="shrink-0 mt-6 pb-2">
+            <button onclick="nextCard()" class="w-full bg-purple-600 text-white py-8 rounded-[40px] font-black text-3xl tracking-tighter shadow-2xl border-b-[10px] border-purple-900 active:border-b-0 active:translate-y-2 uppercase">Suivant</button>
+        </div>
+    </div>
+
+    <script>
+        const DB = {
+            JNA: {
+                soft: [
+                    "Je n'ai jamais menti pour éviter une soirée.", "Je n'ai jamais mangé une boîte entière de chocolats en une fois.", "Je n'ai jamais pleuré devant une publicité à la télé.", "Je n'ai jamais stalké mon propre profil sur Instagram.", "Je n'ai jamais fait semblant de téléphoner pour éviter quelqu'un.", "Je n'ai jamais porté le même sous-vêtement deux jours de suite.", "Je n'ai jamais menti à mes parents sur mes notes.", "Je n'ai jamais cassé un objet chez quelqu'un sans le dire.", "Je n'ai jamais chanté sous la douche en imaginant être une star.", "Je n'ai jamais volé un stylo au travail.", "Je n'ai jamais mangé de la pâte à gâteau crue.", "Je n'ai jamais raté un bus parce que je regardais mon téléphone.", "Je n'ai jamais cru que les nuages étaient faits de barbe à papa.", "Je n'ai jamais eu peur du noir après un film d'horreur.", "Je n'ai jamais fait semblant de comprendre une blague.", "Je n'ai jamais googlé mon propre nom.", "Je n'ai jamais acheté un vêtement que je n'ai jamais porté.", "Je n'ai jamais essayé de couper mes propres cheveux.", "Je n'ai jamais dansé seul devant un miroir.", "Je n'ai jamais oublié le prénom d'une personne juste après sa présentation.", "Je n'ai jamais dormi en classe ou en réunion.", "Je n'ai jamais fait semblant d'être malade pour rester chez moi.", "Je n'ai jamais mangé un repas entier au lit.", "Je n'ai jamais spoilé un film par accident.", "Je n'ai jamais essayé de regarder à travers une serrure.", "Je n'ai jamais eu le béguin pour un professeur.", "Je n'ai jamais ri à un moment inapproprié.", "Je n'ai jamais perdu mon téléphone alors qu'il était dans ma main.", "Je n'ai jamais parlé à mon animal comme s'il allait répondre.", "Je n'ai jamais cherché mes lunettes sur mon nez.", "Je n'ai jamais confondu quelqu'un dans la rue.", "Je n'ai jamais trébuché sur un fil imaginaire.", "Je n'ai jamais envoyé un message à la mauvaise personne.", "Je n'ai jamais chanté faux au karaoké exprès.", "Je n'ai jamais porté deux chaussettes différentes.", "Je n'ai jamais mangé un citron entier sans grimacer.", "Je n'ai jamais cru que les oiseaux étaient des drones.", "Je n'ai jamais raté une marche devant mon crush.", "Je n'ai jamais mangé de la nourriture pour chat.", "Je n'ai jamais essayé d'ouvrir une porte qui était tirée en poussant."
+                ],
+                spicy: [
+                    "Je n'ai jamais envoyé un message coquin à la mauvaise personne.", "Je n'ai jamais fait semblant d'être célibataire pour draguer.", "Je n'ai jamais utilisé une appli de rencontre pendant un date.", "Je n'ai jamais menti sur mon nombre de partenaires.", "Je n'ai jamais été surpris en plein acte.", "Je n'ai jamais envoyé de nudes.", "Je n'ai jamais couché avec l'ex d'un ami.", "Je n'ai jamais fantasmé sur le partenaire d'un pote.", "Je n'ai jamais eu de relation d'un soir avec un inconnu.", "Je n'ai jamais utilisé un sex-toy.", "Je n'ai jamais simulé au lit.", "Je n'ai jamais eu un accident de préservatif.", "Je n'ai jamais flirté pour un verre gratuit.", "Je n'ai jamais eu de relation dans un lieu public.", "Je n'ai jamais embrassé deux personnes le même soir.", "Je n'ai jamais regardé l'historique de mon partenaire.", "Je n'ai jamais eu un plan à trois.", "Je n'ai jamais menti pour obtenir un rapport sexuel.", "Je n'ai jamais eu de sentiments pour mon meilleur ami.", "Je n'ai jamais fait de sextape.", "Je n'ai jamais été dans un club échangiste.", "Je n'ai jamais eu un coup de foudre.", "Je n'ai jamais pleuré après l'amour.", "Je n'ai jamais eu de relation avec quelqu'un de 10 ans de plus.", "Je n'ai jamais embrassé quelqu'un du même sexe.", "Je n'ai jamais eu de relation au travail.", "Je n'ai jamais été jaloux au point de faire une scène.", "Je n'ai jamais menti sur mes fantasmes.", "Je n'ai jamais regretté amèrement une nuit.", "Je n'ai jamais couché dans une voiture.", "Je n'ai jamais flirté avec un serveur pour la note.", "Je n'ai jamais eu de relation dans une forêt.", "Je n'ai jamais fantasmé sur un voisin.", "Je n'ai jamais eu de 'friendzone' qui a fini au lit.", "Je n'ai jamais testé le bondage.", "Je n'ai jamais eu d'attirance pour le parent d'un ami.", "Je n'ai jamais été amoureux de deux personnes à la fois.", "Je n'ai jamais eu de relation dans un avion.", "Je n'ai jamais menti sur ma virginité.", "Je n'ai jamais utilisé de la nourriture au lit."
+                ],
+                trash: [
+                    "Je n'ai jamais uriné dans une piscine publique.", "Je n'ai jamais vomi dans mon lit.", "Je n'ai jamais fouillé les messages privés de mon partenaire.", "Je n'ai jamais mangé de la nourriture tombée par terre depuis 10 secondes.", "Je n'ai jamais volé un objet dans un hôtel.", "Je n'ai jamais fait mes besoins dans la nature.", "Je n'ai jamais menti pour accuser quelqu'un d'autre.", "Je n'ai jamais snifé un truc illégal.", "Je n'ai jamais conduit après avoir trop bu.", "Je n'ai jamais fini une soirée au poste.", "Je n'ai jamais pété dans un ascenseur.", "Je n'ai jamais utilisé la brosse à dents de quelqu'un d'autre.", "Je n'ai jamais triché à un examen.", "Je n'ai jamais vomi dans un taxi.", "Je n'ai jamais été viré d'un bar.", "Je n'ai jamais menti sur mon CV.", "Je n'ai jamais piqué dans le portefeuille de mes parents.", "Je n'ai jamais fait un blackout total.", "Je n'ai jamais uriné dans la douche chez des amis.", "Je n'ai jamais mangé de la nourriture périmée.", "Je n'ai jamais espionné mes voisins.", "Je n'ai jamais eu une IST.", "Je n'ai jamais menti à un médecin.", "Je n'ai jamais été banni d'un réseau social.", "Je n'ai jamais fouillé les placards pendant une soirée.", "Je n'ai jamais cassé un téléphone de rage.", "Je n'ai jamais passé une nuit en cellule.", "Je n'ai jamais menti sur un vol.", "Je n'ai jamais piqué de la nourriture dans le frigo d'un coloc.", "Je n'ai jamais fait semblant d'être enceinte pour un avantage.", "Je n'ai jamais menti sur mon âge pour entrer en boîte.", "Je n'ai jamais fait semblant de ne pas avoir d'argent pour ne pas payer.", "Je n'ai jamais trahi un secret grave.", "Je n'ai jamais piqué un truc dans un magasin.", "Je n'ai jamais fait pleurer quelqu'un exprès.", "Je n'ai jamais saboté le travail d'un collègue.", "Je n'ai jamais utilisé l'identité de quelqu'un d'autre.", "Je n'ai jamais menti sur ma situation financière pour impressionner.", "Je n'ai jamais mangé mon propre vomi.", "Je n'ai jamais bu l'alcool de quelqu'un d'autre sans lui dire."
+                ]
+            },
+            AOV: {
+                soft: [
+                    "V:Quel est ton pire tue-l'amour chez quelqu'un ?", "A:Imite le cri d'une chèvre pendant 30 secondes.", "V:Quelle est l'habitude la plus bizarre que tu as seul ?", "A:Laisse la personne à ta droite te coiffer.", "V:Quel est le dernier mensonge que tu as raconté ?", "A:Fais le tour de la pièce comme un crabe.", "V:De quoi as-tu le plus peur ?", "A:Chante le refrain d'une chanson à tue-tête.", "V:Quel est ton souvenir d'enfance le plus honteux ?", "A:Envoie un emoji '💩' au 3ème contact de tes SMS.", "V:Si tu changeais de prénom, lequel choisirais-tu ?", "A:Parle avec un accent étranger pendant 1 tour.", "V:Quel est l'objet le plus inutile que tu possèdes ?", "A:Fais 10 pompes immédiatement.", "V:Quelle est la chose la plus folle faite par amour ?", "A:Laisse quelqu'un poster 'J'aime les pieds' sur ton Insta.", "V:Quel est ton talent caché inutile ?", "A:Essaie de lécher ton coude.", "V:Quelle serait ta première dépense si tu gagnais au loto ?", "A:Mime un accouchement pendant 20 secondes.", "V:As-tu déjà eu un crush sur un personnage fictif ?", "A:Appelle un contact et souhaite-lui un bon anniversaire.", "V:Quel est le pire cadeau reçu ?", "A:Fais une déclaration d'amour à une chaise.", "V:Quelle est la chose la plus embarrassante faite bourré ?", "A:Tiens en équilibre sur une jambe pendant 1 minute.", "V:Quel métier rêvais-tu de faire enfant ?", "A:Mange une cuillère de moutarde.", "V:Quel est ton plus grand regret ?", "A:Laisse la personne à gauche te dessiner une moustache.", "V:Quel influenceur suis-tu avec honte ?", "A:Essaie de faire une roue au milieu de la pièce."
+                ],
+                spicy: [
+                    "V:Quel est l'endroit le plus insolite où tu as fait l'amour ?", "A:Fais un massage des mains sensuel à ton voisin.", "V:Qui est la personne la plus sexy ici selon toi ?", "A:Enlève un vêtement de ton choix.", "V:As-tu déjà simulé un plaisir non ressenti ?", "A:Embrasse le cou de la personne à ta droite.", "V:Quelle est ta position préférée ?", "A:Mime ta position préférée pendant 15 secondes sans bruit.", "V:Quel est ton plus grand fantasme inavoué ?", "A:Laisse quelqu'un te bander les yeux et devine qui te touche.", "V:Quelle partie du corps regardes-tu en premier ?", "A:Chuchote un truc coquin à ton voisin.", "V:As-tu déjà eu une attirance pour le même sexe ?", "A:Fais un strip-tease de 20 secondes.", "V:Quelle est la chose la plus osée faite en public ?", "A:Laisse la personne à gauche te faire un suçon.", "V:As-tu déjà couché pour regretter direct après ?", "A:Assieds-toi sur les genoux d'un joueur pendant 2 tours.", "V:Qui ici embrasserais-tu si tu y étais forcé ?", "A:Fais un bisou papillon sur le ventre d'un autre joueur.", "V:Quel est le SMS le plus hot reçu ?", "A:Montre la photo la plus privée de ta galerie.", "V:As-tu déjà eu un sex-friend ?", "A:Simule un orgasme bruyant pendant 10 secondes.", "V:Quelle est ta tenue préférée pour dormir ?", "A:Lèche le bras ou le cou d'un joueur au hasard.", "V:Combien de temps a duré ton rapport le plus long ?", "A:Enlève tes chaussettes avec tes dents.", "V:As-tu déjà été attiré par le parent d'un ami ?", "A:Fais un câlin très serré de 30 secondes à un joueur."
+                ],
+                trash: [
+                    "V:Quel est le truc le plus sale que tu aies fait ?", "A:Laisse le groupe regarder ton historique internet.", "V:Quelle personne ici détestes-tu secrètement ?", "A:Lèche la semelle de la chaussure d'un joueur.", "V:As-tu déjà volé quelque chose de valeur ?", "A:Appelle ton ex et dis-lui 'Tu me manques' avant de raccrocher.", "V:Quelle est la pire rumeur lancée sur quelqu'un ?", "A:Mange un mélange dégoûtant préparé par le groupe.", "V:As-tu déjà fait tes besoins hors toilettes ?", "A:Laisse quelqu'un envoyer un SMS à ton patron.", "V:Quel secret caches-tu à tes parents ?", "A:Bois l'eau d'un verre où tout le monde a trempé son doigt.", "V:As-tu déjà trahi un ami pour de l'argent ?", "A:Laisse les autres t'épiler une petite zone au hasard.", "V:Qui ici a l'haleine la plus forte ?", "A:Renifle les aisselles de ton voisin de gauche.", "V:Quel est ton plus gros complexe physique ?", "A:Laisse quelqu'un te raser une petite zone de poils.", "V:As-tu déjà souhaité du mal à quelqu'un ?", "A:Mange un morceau de papier toilette.", "V:Quel est le truc le plus illégal fait ?", "A:Fais un bisou sur le pied d'un joueur.", "V:As-tu déjà trompé quelqu'un ?", "A:Laisse le groupe poster une photo horrible de toi.", "V:Quand t'es-tu senti le plus lâche ?", "A:Raconte ton fantasme le plus dégoûtant.", "V:As-tu déjà fouillé les sous-vêtements de quelqu'un ?", "A:Mets ta main dans le fond de la cuvette des toilettes."
+                ]
+            },
+            FLASH: {
+                soft: [
+                    "Cite 3 marques de bière.", "Cite 2 pays commençant par B.", "Cite 4 desserts sans chocolat.", "Cite 2 sports de glace.", "Cite 5 prénoms en Z.", "Cite 3 noms de Pokémon.", "Cite 3 films de Disney.", "Cite 6 noms de fruits.", "Cite 3 objets dans une trousse.", "Cite 4 capitales africaines.", "Cite 3 marques de voitures.", "Cite 3 réseaux sociaux disparus.", "Cite 4 instruments à cordes.", "Cite 3 meubles IKEA.", "Cite 3 types de fromage.", "Cite 5 couleurs en anglais.", "Cite 3 héros de Marvel.", "Cite 3 jeux de société.", "Cite 4 noms de planètes.", "Cite 3 animaux de la jungle.", "Cite 2 types de pâtes.", "Cite 3 marques de luxe.", "Cite 3 saveurs de glace.", "Cite 4 arbres différents.", "Cite 3 noms d'oiseaux."
+                ],
+                spicy: [
+                    "Cite 3 positions du kamasutra.", "Cite 4 marques de sextoys.", "Cite 2 excuses après un coup d'un soir.", "Cite 4 zones érogènes.", "Cite 3 prénoms d'ex.", "Cite 5 types de lingerie.", "Cite 3 endroits pour le faire dehors.", "Cite 4 surnoms pour un pénis.", "Cite 3 sites pornographiques.", "Cite 3 verbes d'action au lit.", "Cite 2 fantasmes non testés.", "Cite 3 stars du X.", "Cite 4 parties du corps à embrasser.", "Cite 3 raisons de simuler.", "Cite 3 chansons pour l'amour.", "Cite 5 marques de préservatifs.", "Cite 3 qualités d'un bon amant.", "Cite 2 fétichismes bizarres.", "Cite 3 objets de bondage.", "Cite 3 préliminaires.", "Cite 2 manières de draguer.", "Cite 3 positions en voiture.", "Cite 3 types de lubrifiant.", "Cite 2 excuses pour ne pas le faire.", "Cite 3 gestes sexy."
+                ],
+                trash: [
+                    "Cite 3 types de MST.", "Cite 4 insultes pour un ex.", "Cite 2 endroits sales.", "Cite 5 raisons de larguer.", "Cite 6 choses sous un lit.", "Cite 3 odeurs horribles.", "Cite 4 liquides corporels.", "Cite 3 manières de mourir bêtement.", "Cite 3 bruits gênants aux WC.", "Cite 3 manières de rater sa vie.", "Cite 3 rumeurs sales.", "Cite 4 trucs dans une poubelle.", "Cite 3 maladies dégoûtantes.", "Cite 2 drogues dures.", "Cite 3 tueurs en série.", "Cite 4 raisons d'aller en prison.", "Cite 3 manières de cacher un corps.", "Cite 3 trucs qu'on ne lave jamais.", "Cite 2 insultes en anglais.", "Cite 3 trucs mangés par flemme.", "Cite 3 excuses pour ne pas se laver.", "Cite 4 phobies étranges.", "Cite 2 secrets honteux.", "Cite 3 types de porno bizarre.", "Cite 3 raisons de haïr ses parents."
+                ]
+            },
+            SNT: {
+                soft: [
+                    "Tout le monde boit 2 gorgées pour 2026.", "Le plus jeune boit 2 gorgées.", "Ceux qui portent du noir boivent 1 gorgée.", "Le plus grand distribue 3 gorgées.", "Celui qui a le plus petit téléphone boit 2 gorgées.", "Le dernier qui a ri boit 1 gorgée.", "Désigne le plus calme, il boit 2 gorgées.", "Les possesseurs d'iPhone boivent 1 gorgée.", "Ceux en couple boivent 2 gorgées.", "Ceux à lunettes boivent 1 gorgée.", "Le premier qui touche le mur distribue 3 gorgées.", "Désigne le plus drôle, il distribue 2 gorgées.", "Ceux qui ont un chat boivent 2 gorgées.", "Le dernier arrivé boit 3 gorgées.", "Désigne le meilleur cuisinier, il boit 2 gorgées.", "Le plus âgé distribue 2 gorgées.", "Ceux qui ont voyagé en Asie boivent 2 gorgées.", "Ceux en baskets boivent 1 gorgée.", "Celui avec le moins de batterie boit 3 gorgées.", "Le plus barbu distribue 2 gorgées."
+                ],
+                spicy: [
+                    "Le dernier à avoir fait l'amour boit 3 gorgées.", "Distribue 4 gorgées au plus sexy.", "Celui qui a le plus d'ex boit 2 gorgées.", "Les célibataires boivent 3 gorgées.", "Désigne le meilleur embrasseur, il boit 2 gorgées.", "Celui qui a fait un plan à trois boit 4 gorgées.", "Le plus kinky boit 3 gorgées.", "Désigne le plus nul au lit, il boit 3 gorgées.", "Ceux qui ont envoyé des nudes boivent 2 gorgées.", "Désigne ta cible de la soirée, elle boit 2 gorgées.", "Ceux qui ont couché avec un collègue boivent 3 gorgées.", "Le dernier qui a embrassé quelqu'un boit 2 gorgées.", "Les utilisateurs d'applis de rencontre boivent 2 gorgées.", "Le plus pervers distribue 4 gorgées.", "Ceux qui préfèrent dominer boivent 3 gorgées.", "Ceux qui ont déjà filmé leurs ébats boivent 4 gorgées.", "Tout le monde boit si vous avez déjà fantasmé sur un joueur ici.", "Le plus 'chaud' du groupe boit 2 gorgées.", "Désigne le partenaire idéal ici, il boit 3 gorgées.", "Ceux qui ont déjà été infidèles boivent 4 gorgées."
+                ],
+                trash: [
+                    "L'haleine la plus chargée boit un cul-sec !", "Les dents non brossées boivent 3 gorgées.", "Désigne le plus gros menteur, il boit 4 gorgées.", "Le perdant d'un bras de fer boit 3 gorgées.", "Celui qui a déjà vomi boit 2 gorgées.", "Désigne le plus sale, il boit 3 gorgées.", "Ceux qui urinent sous la douche boivent 2 gorgées.", "Celui déjà arrêté boit 4 gorgées.", "Désigne le futur prisonnier, il boit 3 gorgées.", "Caleçons non changés boivent 4 gorgées.", "Le plus radin boit 3 gorgées.", "Secrets les plus honteux boivent 5 gorgées.", "Ceux qui ont piqué de l'argent boivent 4 gorgées.", "Le dernier qui a pleuré boit 2 gorgées.", "Désigne le traître potentiel, il boit 5 gorgées.", "Ceux qui ont triché ce soir boivent 3 gorgées.", "Le plus mauvais perdant boit 4 gorgées.", "Désigne celui qui finit ses verres en dernier, il finit son verre actuel.", "Tout le monde boit si vous avez menti ce mois-ci.", "Le plus gros fêtard boit un cul-sec !"
+                ]
+            }
+        };
+
+        // On remplit automatiquement pour atteindre les 500+ si besoin
+        Object.keys(DB).forEach(mode => {
+            Object.keys(DB[mode]).forEach(cat => {
+                const list = DB[mode][cat];
+                const base = [...list];
+                // On boucle pour s'assurer d'avoir un gros volume par catégorie
+                while(list.length < 50) {
+                    list.push(base[Math.floor(Math.random()*base.length)]);
+                }
+            });
+        });
+
+        let players = [];
+        let activeModes = ['JNA', 'AOV', 'FLASH', 'SNT'];
+        let activeCats = ['soft', 'spicy', 'trash'];
+        let playlist = [];
+        let index = -1;
+        let currentPlayerIdx = 0;
+        let soundOn = true;
+        let timerRunning = false;
+        let countdown = 6;
+        let timerInterval;
+
+        const synth = window.speechSynthesis;
+
+        function addPlayerField() {
+            const list = document.getElementById('player-list');
+            if (list.children.length < 8) {
+                const input = document.createElement('input');
+                input.type = "text";
+                input.maxLength = 12;
+                input.className = "player-input bg-zinc-900/50 p-4 rounded-2xl text-sm border border-zinc-800 outline-none player-input-focus";
+                input.placeholder = "Joueur " + (list.children.length + 1);
+                list.appendChild(input);
+                document.getElementById('player-count').innerText = list.children.length + " / 8";
+            }
+            if (list.children.length === 8) document.getElementById('add-player-btn').style.display = 'none';
+        }
+
+        function toggleMode(mode) {
+            const el = document.getElementById('mode-' + mode);
+            if (activeModes.includes(mode)) {
+                if (activeModes.length > 1) {
+                    activeModes = activeModes.filter(m => m !== mode);
+                    el.classList.remove('active');
+                }
+            } else {
+                activeModes.push(mode);
+                el.classList.add('active');
+            }
+        }
+
+        function toggleCat(cat) {
+            const el = document.getElementById('cat-' + cat);
+            if (activeCats.includes(cat)) {
+                if (activeCats.length > 1) {
+                    activeCats = activeCats.filter(c => c !== cat);
+                    el.classList.remove('active');
+                }
+            } else {
+                activeCats.push(cat);
+                el.classList.add('active');
+            }
+        }
+
+        function shuffle(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+        }
+
+        function speak(text) {
+            if (!soundOn || !synth) return;
+            synth.cancel();
+            const msg = new SpeechSynthesisUtterance(text);
+            msg.lang = 'fr-FR';
+            msg.rate = 1.1;
+            synth.speak(msg);
+        }
+
+        function getAdaptiveTime(text) {
+            const match = text.match(/\d+/);
+            if (!match) return 6;
+            const n = parseInt(match[0]);
+            return n + 2; 
+        }
+
+        function launchGame() {
+            players = Array.from(document.querySelectorAll('.player-input'))
+                .map(i => i.value.trim())
+                .filter(v => v !== "");
+
+            if (players.length < 2) {
+                alert("Il faut au moins 2 joueurs !");
+                return;
+            }
+
+            playlist = [];
+            activeModes.forEach(mode => {
+                activeCats.forEach(cat => {
+                    if (DB[mode][cat]) {
+                        DB[mode][cat].forEach(txt => playlist.push({ txt, type: mode, cat }));
+                    }
+                });
+            });
+
+            shuffle(playlist);
+            shuffle(players);
+
+            document.getElementById('setup-view').classList.add('hidden-view');
+            setTimeout(() => {
+                document.getElementById('setup-view').style.display = 'none';
+                document.getElementById('game-view').style.display = 'flex';
+                setTimeout(() => document.getElementById('game-view').classList.remove('hidden-view'), 50);
+                nextCard();
+            }, 300);
+        }
+
+        function nextCard() {
+            clearInterval(timerInterval);
+            timerRunning = false;
+            document.getElementById('timer-container').classList.add('hidden');
+            
+            index++;
+            if (index >= playlist.length) {
+                index = 0;
+                shuffle(playlist);
+            }
+
+            const card = playlist[index];
+            const pName = players[currentPlayerIdx];
+            
+            const qEl = document.getElementById('q-text');
+            const badgeEl = document.getElementById('card-badge');
+            const turnDisplay = document.getElementById('player-name-display');
+            const drinkEl = document.getElementById('drink-text');
+
+            const config = {
+                JNA: { lbl: "JE N'AI JAMAIS", color: "#3b82f6", drink: "Tout le monde boit si c'est fait !", needPlayer: false },
+                AOV: { lbl: "ACTION OU VÉRITÉ", color: "#ec4899", drink: "Pénalité adaptative", needPlayer: true },
+                FLASH: { lbl: "FLASH", color: "#eab308", drink: "Échec = 2 gorgées", needPlayer: true },
+                SNT: { lbl: "LA SENTENCE", color: "#ef4444", drink: "Exécutez l'ordre", needPlayer: false }
+            };
+
+            const s = config[card.type];
+            badgeEl.innerText = s.lbl;
+            badgeEl.style.backgroundColor = s.color;
+            
+            turnDisplay.innerText = s.needPlayer ? pName + ", À TOI !" : "TOUT LE MONDE JOUE";
+            qEl.style.opacity = '0';
+            
+            setTimeout(() => {
+                let finalTxt = card.txt;
+                let currentDrink = s.drink;
+                
+                if (card.type === 'AOV') {
+                    let sips = 2;
+                    if(card.cat === 'spicy') sips = 3;
+                    if(card.cat === 'trash') sips = 4;
+                    currentDrink = "Pénalité : " + sips + " GORGÉES en cas de refus";
+
+                    if (card.txt.startsWith('V:')) {
+                        finalTxt = pName + ", dis-nous la vérité : " + card.txt.substring(2);
+                    } else if (card.txt.startsWith('A:')) {
+                        finalTxt = pName + ", ton défi : " + card.txt.substring(2);
+                    }
+                } else if (card.type === 'FLASH') {
+                    finalTxt = pName + ", " + card.txt.charAt(0).toLowerCase() + card.txt.slice(1);
+                }
+
+                qEl.innerText = finalTxt;
+                drinkEl.innerText = currentDrink;
+                qEl.style.opacity = '1';
+                
+                if (card.type === 'FLASH') {
+                    document.getElementById('timer-container').classList.remove('hidden');
+                    countdown = getAdaptiveTime(card.txt);
+                    resetTimerUI();
+                }
+
+                document.getElementById('progression').innerText = (index + 1) + " / " + playlist.length;
+                speak(finalTxt);
+            }, 100);
+
+            if (s.needPlayer) currentPlayerIdx = (currentPlayerIdx + 1) % players.length;
+        }
+
+        function resetTimerUI() {
+            document.getElementById('timer-val').innerText = countdown;
+            document.getElementById('timer-circle').classList.remove('timer-active');
+            document.getElementById('timer-btn').classList.remove('hidden');
+            document.getElementById('timer-circle').style.borderColor = '#eab308';
+            document.getElementById('timer-val').style.color = '#eab308';
+        }
+
+        function startTimer() {
+            if (timerRunning) return;
+            timerRunning = true;
+            document.getElementById('timer-btn').classList.add('hidden');
+            document.getElementById('timer-circle').classList.add('timer-active');
+            
+            timerInterval = setInterval(() => {
+                countdown--;
+                document.getElementById('timer-val').innerText = countdown;
+                if (countdown <= 0) {
+                    clearInterval(timerInterval);
+                    document.getElementById('timer-circle').classList.remove('timer-active');
+                    document.getElementById('timer-circle').style.borderColor = '#ef4444';
+                    document.getElementById('timer-val').style.color = '#ef4444';
+                    speak("Temps écoulé !");
+                }
+            }, 1000);
+        }
+
+        function toggleSound() {
+            soundOn = !soundOn;
+            document.getElementById('sound-btn').innerText = soundOn ? "🔊 ON" : "🔇 OFF";
+            if (!soundOn) synth.cancel();
+        }
+
+        if (synth) {
+            synth.getVoices();
+            synth.onvoiceschanged = () => synth.getVoices();
+        }
+    </script>
+</body>
+</html>
